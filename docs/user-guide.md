@@ -100,7 +100,7 @@ file can't be read, you get plain black.
 | --- | --- |
 | Normal night. Open Arena, play, quit, pack up. | Black the whole time, through teardown. Nobody ever learns what your wallpaper is. Use Curtain Up when you're done. |
 | You quit and reopen Arena mid-setup. | Black throughout. |
-| Arena crashes. | Black stays. You get to panic in private. macOS may show its own "quit unexpectedly" dialog on your main display; reopen Arena and carry on. |
+| Arena crashes. | Black stays. The room sees nothing while you sort it out. macOS may show its own "quit unexpectedly" dialog on your main display; reopen Arena and carry on. |
 | The machine is on its knees: CPU and GPU pinned, 1 fps. | You have bigger problems, and this isn't one of them. Black stays. The cover is a static window that is never redrawn, so it adds no load. Force-quit Arena if you need to; black stays. |
 | The Mac restarts or loses power. | The macOS startup and login screens are Apple's and can't be covered. Once you log in, the desktop goes black again within a moment. |
 

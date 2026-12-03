@@ -3,8 +3,8 @@
 **Makes your desktop black while you're running a show in Resolume.** Free. macOS, Arena and Avenue 7.
 
 You're mid-show. Arena hiccups, the output drops for a second, and suddenly the
-whole club is staring at that Christmas photo your girl *made* you take. Or your
-dog. Who is, to be clear, a very good dog. Just not the show they came for.
+whole club is staring at the family Christmas photo you were talked into. Or
+your dog. Who is, to be clear, a very good dog. Just not the show they came for.
 
 Safety Curtain fixes that, and only that. The moment Resolume opens, the desktop
 on every display goes black. It stays black through quits, crashes and restarts,
