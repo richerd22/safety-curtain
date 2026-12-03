@@ -1,6 +1,9 @@
 # Safety Curtain settings. Read each time Resolume starts.
 # Lines starting with # are ignored. Delete a line to get its default back.
 
+# Master switch (yes / no). "no" turns Safety Curtain off without uninstalling it.
+enabled = yes
+
 # How long the desktop stays black after you QUIT Resolume normally, in minutes.
 # 0 = wallpaper comes back the moment you quit.
 stay-minutes-after-quit = 60

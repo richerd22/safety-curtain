@@ -15,27 +15,59 @@ Dock and menu bar are not covered.
 
 ## Install
 
-1. Quit Resolume.
-2. Copy the `Safety Curtain` folder into
-   `Documents/Resolume Arena/Extra Effects/` (for Avenue:
-   `Documents/Resolume Avenue/Extra Effects/`).
+1. Download `SafetyCurtain.zip`, unzip it, and open **Safety Curtain**.
+2. Quit Resolume if it is open, then click **Install**.
 3. Open Resolume.
 
-The folder contains:
-
-| Item | What it is |
-| --- | --- |
-| `SafetyCurtain.bundle` | the plugin Resolume loads |
-| `Curtain Up.app` | "the show is over" — lifts the curtain now |
-| `Curtain Down.app` | drops the curtain by hand, without Resolume |
-| `settings.txt` | the settings |
-
-You can drag the two apps to the Dock or copy them to Applications. They have
-no window and no Dock icon; they do their job and quit.
+The app finds Arena and Avenue and installs for whichever you have. macOS asks
+once whether Safety Curtain may access your Documents folder; that is where
+Resolume keeps its plugins, so say yes. You can keep the app anywhere, or delete
+it after installing and download it again when you need it.
 
 The first time Resolume starts with the plugin, macOS may show a "Background
 Items Added" notice. That is the login item that brings the curtain back after
 a restart (see [Settings](#settings) to turn it off).
+
+### What the app does
+
+| Button | What it does |
+| --- | --- |
+| **Install** / **Update** / **Reinstall** | puts the plugin in Resolume's Extra Effects folder. Your settings and image are kept |
+| **Switched on** | untick to turn Safety Curtain off without removing it |
+| **Curtain Up** | "the show is over" — lifts the curtain now |
+| **Curtain Down** | drops the curtain by hand, without Resolume |
+| **Settings…** | opens `settings.txt` |
+| **Uninstall…** | removes everything (see [Uninstall](#uninstall)) |
+
+### What gets installed
+
+A `Safety Curtain` folder in `Documents/Resolume Arena/Extra Effects/` (and the
+same for Avenue):
+
+| Item | What it is |
+| --- | --- |
+| `SafetyCurtain.bundle` | the plugin Resolume loads |
+| `Curtain Up.app` | the Curtain Up button as its own app |
+| `Curtain Down.app` | the Curtain Down button as its own app |
+| `settings.txt` | the settings |
+
+The two small apps have no window and no Dock icon; they do their job and quit.
+Drag them to the Dock if you want them one click away, or use Spotlight:
+Cmd-Space, type "curtain".
+
+### Install by hand
+
+If you prefer not to run the app, download `SafetyCurtain-folder.zip` instead,
+unzip it, and put the `Safety Curtain` folder in
+`Documents/Resolume Arena/Extra Effects/` yourself. Everything works the same.
+
+## Switch it off for a while
+
+Open the Safety Curtain app and untick **Switched on**. The curtain lifts, and
+Resolume opens with your normal desktop until you tick it again. Nothing is
+removed.
+
+The same switch is the `enabled` line in `settings.txt`.
 
 ## What happens when
 
@@ -63,15 +95,18 @@ annoys you at home, that's what Curtain Up is for.
   the wall is being plugged in. It holds for the longer of your two stay times,
   and Resolume takes over when you open it.
 
+Both are buttons in the Safety Curtain app and also small apps of their own.
 Spotlight is the fastest way to reach them: Cmd-Space, type "curtain".
 
 ## Settings
 
-Open `settings.txt` in the `Safety Curtain` folder with any text editor.
+Click **Settings…** in the Safety Curtain app, or open `settings.txt` in the
+`Safety Curtain` folder with any text editor.
 Changes are read the next time Resolume starts.
 
 | Setting | Default | Meaning |
 | --- | --- | --- |
+| `enabled` | `yes` | the master switch. `no` turns Safety Curtain off without uninstalling |
 | `stay-minutes-after-quit` | `60` | minutes the desktop stays black after a normal quit. `0` = wallpaper returns the moment you quit |
 | `stay-minutes-after-crash` | `60` | the same, after a crash or force quit |
 | `survive-restart` | `yes` | bring the curtain back after a restart or logout. `no` removes the login item |
@@ -136,14 +171,13 @@ Things you may notice:
 ## Troubleshooting
 
 **The desktop doesn't go black.**
-Check the folder is directly inside `Extra Effects`, then restart Resolume
-(plugins are only loaded at launch). If you downloaded an unsigned build, macOS
+Open the Safety Curtain app: it shows whether the plugin is installed and
+switched on. Then restart Resolume (plugins are only loaded at launch). If you downloaded an unsigned build, macOS
 blocks it silently — see "Downloaded build won't load" below.
 
 **The desktop is still black and I want it back.**
-It's doing its job a little too well. Open **Curtain Up**. If the app is missing, restart Resolume and quit it with
-`stay-minutes-after-quit = 0`, or quit the `SafetyCurtainHelper` process in
-Activity Monitor.
+It's doing its job a little too well. Click **Curtain Up** in the Safety Curtain
+app. Without the app, quit the `SafetyCurtainHelper` process in Activity Monitor.
 
 **It went black again after I restarted.**
 That's `survive-restart`. Use Curtain Up, or set it to `no`.
@@ -163,13 +197,19 @@ versions.
 
 ## Uninstall
 
-1. Open **Curtain Up**.
-2. Quit Resolume and delete the `Safety Curtain` folder from Extra Effects.
-3. Optional clean-up of the leftovers it created:
+Quit Resolume, open the Safety Curtain app, and click **Uninstall…**.
+
+That lifts the curtain, moves the plugin folder to the Trash (with your settings
+and image, in case you want them back), and removes the login item and the
+support folder. Nothing is left running. Then delete the app itself.
+
+By hand, if you no longer have the app: open **Curtain Up**, quit Resolume,
+delete the `Safety Curtain` folder from Extra Effects, and then remove the two
+leftovers:
 
 ```bash
 launchctl bootout gui/$(id -u)/fyi.cold.safetycurtain 2>/dev/null; mv ~/Library/LaunchAgents/fyi.cold.safetycurtain.plist ~/Library/Application\ Support/Safety\ Curtain ~/.Trash/
 ```
 
-If you skip step 3 nothing bad happens: the login item finds nothing to do and
-exits at once.
+If you skip that last step nothing bad happens: the login item finds nothing to
+do and exits at once.

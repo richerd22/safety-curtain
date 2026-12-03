@@ -16,8 +16,12 @@ assumes.
 | `src/Plugin.m` | the FFGL plugin: starts the helper, minimal `plugMain` |
 | `src/Helper.m` | the helper process, Curtain Up and Curtain Down |
 | `src/Covers.h` | the cover windows, shared by both |
+| `src/Common.h` | notification names and file paths shared by the helper and the app |
+| `src/App.m` | Safety Curtain.app: install, switch off, uninstall, curtain buttons |
+| `assets/` | icons (`tools/make-icons.swift` draws them) |
+| `site/` | the landing page, one static HTML file, published by `.github/workflows/pages.yml` |
 | `settings.txt` | default settings shipped to users |
-| `build.sh` | builds everything into `build/Safety Curtain/` |
+| `build.sh` | builds the plugin folder `build/Safety Curtain/` and `build/Safety Curtain.app` |
 | `tools/test.sh` | end-to-end test against a real Arena |
 | `tools/list-covers.swift` | lists cover windows currently on screen |
 | `tools/release.sh` | sign, notarize and zip a release |
@@ -43,11 +47,12 @@ Resolume only loads plugins at launch, so restart it after every install.
 tools/test.sh
 ```
 
-This launches, quits and kills Arena about ten times (around six minutes) and
-checks nine scenarios: clean quit, crash, relaunch takeover, helper killed,
-hold expiry, stay-after-quit, Curtain Up/Down, the login item through
-`launchd`, and removing the login item. Quit Arena first. It restores your
-settings afterwards.
+This launches, quits and kills Arena about fifteen times (around ten minutes)
+and checks twelve scenarios: clean quit, crash, relaunch takeover, helper
+killed, hold expiry, stay-after-quit, Curtain Up/Down, the login item through
+`launchd`, removing the login item, switched off, and the app's install and
+uninstall. Quit Arena first. It restores your settings afterwards, and leaves
+one `Safety Curtain` folder in the Trash from the uninstall check.
 
 Always run it before a release. Then do the checks it can't:
 
@@ -101,6 +106,10 @@ These are what keep it safe at a show. Please hold new code to them.
 
 ## Common changes
 
+**Change the app.** `src/App.m`. Each button calls a plain function that returns
+an error message or nil, and the same functions back the command-line flags, so
+test new behaviour through a flag in `tools/test.sh`.
+
 **Add a setting.** Add a line with a comment to `settings.txt`, read it with
 `SettingMinutes` or `SettingBool` in `Helper.m`, document it in the user guide,
 and cover it in `tools/test.sh` (the `settings` function there writes the file).
@@ -144,7 +153,11 @@ Then, for each release:
 SIGN_ID="Developer ID Application: Your Name (TEAMID)" NOTARY_PROFILE=safety-curtain tools/release.sh
 ```
 
-It builds, signs, notarizes, staples and leaves `build/SafetyCurtain-<version>.zip`.
+It builds, signs, notarizes and staples, and leaves two files to attach to a
+GitHub release: `build/SafetyCurtain.zip` (the app) and
+`build/SafetyCurtain-folder.zip` (the plugin folder, for installing by hand).
+The site's Download button points at `releases/latest/download/SafetyCurtain.zip`,
+so keep that file name.
 Bump `VERSION` in `build.sh` first. macOS asks for your login password the
 first time `codesign` uses the certificate; choose Always Allow.
 

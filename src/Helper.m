@@ -17,50 +17,24 @@
 //   "Curtain Up" (the same binary inside Curtain Up.app)
 //       "The show is over": lifts the curtain everywhere, right now.
 //
+// "enabled = no" in settings.txt switches the whole thing off: the attached
+// helper exits at once with kExitDisabled and nothing is covered.
+//
 // Everything the helper needs after a restart lives in
 //   ~/Library/Application Support/Safety Curtain/
 // (a copy of this binary, settings.txt, the custom image and the state file),
 // because a login item can't freely read the Documents folder.
 
 #import "Covers.h"
+#import "Common.h"
 #include <errno.h>
 #include <signal.h>
 #include <unistd.h>
-
-static NSString *const kTakeover = @"fyi.cold.safetycurtain.takeover";  // a newer helper has its covers up
-static NSString *const kLift     = @"fyi.cold.safetycurtain.lift";      // Curtain Up
-static NSString *const kDrop     = @"fyi.cold.safetycurtain.drop";      // Curtain Down
-static NSString *const kQuery    = @"fyi.cold.safetycurtain.query";     // "is a helper attached to Resolume?"
-static NSString *const kAttached = @"fyi.cold.safetycurtain.attached";  // "yes"
-static NSString *const kAgentLabel = @"fyi.cold.safetycurtain";
 
 static BOOL gAttached;   // Resolume is running and we are its helper
 static BOOL gLifted;     // attached, but Curtain Up was used: covers hidden
 
 // ---------------------------------------------------------------- files
-
-static NSString *SupportDir(void) {
-    return [NSHomeDirectory() stringByAppendingPathComponent:@"Library/Application Support/Safety Curtain"];
-}
-static NSString *StatePath(void) { return [SupportDir() stringByAppendingPathComponent:@"state"]; }
-static NSString *AgentPath(void) {
-    return [NSHomeDirectory() stringByAppendingPathComponent:@"Library/LaunchAgents/fyi.cold.safetycurtain.plist"];
-}
-static double Now(void) { return NSDate.date.timeIntervalSince1970; }
-
-// The state file holds one number: the time (seconds since 1970) until which the
-// curtain stays down, or 0 meaning "Resolume is running". No file = curtain up.
-static void WriteState(double until) {
-    [NSFileManager.defaultManager createDirectoryAtPath:SupportDir() withIntermediateDirectories:YES attributes:nil error:NULL];
-    [[NSString stringWithFormat:@"%.0f\n", until] writeToFile:StatePath() atomically:YES encoding:NSUTF8StringEncoding error:NULL];
-}
-static BOOL ReadState(double *until) {
-    NSString *s = [NSString stringWithContentsOfFile:StatePath() encoding:NSUTF8StringEncoding error:NULL];
-    if (!s) return NO;
-    *until = s.doubleValue;
-    return YES;
-}
-static void ClearState(void) { [NSFileManager.defaultManager removeItemAtPath:StatePath() error:NULL]; }
 
 // settings.txt: "key = value" lines, # comments.
 static NSDictionary<NSString *, NSString *> *Settings(void) {
@@ -141,11 +115,6 @@ static void SyncSupport(NSString *pluginFolder, NSString *selfPath) {
 
 // ---------------------------------------------------------------- behaviour
 
-static NSDistributedNotificationCenter *DNC(void) { return NSDistributedNotificationCenter.defaultCenter; }
-static void Post(NSString *name, NSString *object) {
-    [DNC() postNotificationName:name object:object userInfo:nil deliverImmediately:YES];
-}
-
 // Resolume is gone (or was never here): keep the covers until `until`, then lift.
 static void HoldUntil(double until) {
     gAttached = NO;
@@ -222,7 +191,7 @@ int main(int argc, const char *argv[]) {
         if ([arg1 isEqualToString:@"--login"]) {
             double until = 0;
             if (!ReadState(&until)) return 0;
-            if (!SettingBool(@"survive-restart", YES)) { ClearState(); return 0; }
+            if (!SettingBool(@"enabled", YES) || !SettingBool(@"survive-restart", YES)) { ClearState(); return 0; }
             // 0 = the Mac went off while Resolume was running: treat it as a crash now.
             if (until == 0) until = Now() + SettingMinutes(@"stay-minutes-after-crash", 60) * 60;
             if (until <= Now()) { ClearState(); return 0; }
@@ -241,9 +210,13 @@ int main(int argc, const char *argv[]) {
         NSString *pluginFolder = [NSString stringWithUTF8String:argv[2]] ?: @"";
         if (parent <= 1 || kill(parent, 0) != 0) return 0;   // nothing to cover for
 
+        SyncSupport(pluginFolder, [NSString stringWithUTF8String:argv[0]]);
+        if (!SettingBool(@"enabled", YES)) {       // switched off in settings.txt
+            ClearState();
+            return kExitDisabled;                  // tells the plugin not to fall back
+        }
         gAttached = YES;
         StartUI();
-        SyncSupport(pluginFolder, [NSString stringWithUTF8String:argv[0]]);
         SCStartCovers(SupportDir());
         WriteState(0);
         InstallObservers(me);

@@ -31,9 +31,14 @@ Resolume (Arena / Avenue)
 
    Curtain Up.app / Curtain Down.app
        the same helper binary under another name
+
+   Safety Curtain.app            src/App.m        installer and control panel
+       carries the plugin folder inside itself and copies it into place
 ```
 
 `src/Covers.h` is the window code, shared by the helper and the plugin.
+`src/Common.h` holds the notification names and file paths shared by the helper
+and the app.
 
 ## Why each decision was made
 
@@ -130,6 +135,23 @@ notifications (`fyi.cold.safetycurtain.*`):
 
 An attached helper never exits on its own, because the plugin would treat that
 as "helper died" and put up fallback windows.
+
+### How "switched off" works
+
+`enabled = no` in `settings.txt` is read by the helper, not the plugin, to keep
+file parsing out of Resolume. A helper that finds it exits at once with status
+77. The plugin normally treats a dead helper as a failure and puts up fallback
+windows; status 77 is the one case where it does nothing instead.
+
+### Why there is an installer app
+
+Copying a folder into `Documents/Resolume Arena/Extra Effects` is easy if you
+already know Resolume's plugin folders, and a wall of instructions if you don't.
+Uninstalling properly also means removing a login item and a support folder that
+most people would never find. `Safety Curtain.app` does both, and is the only
+part with a window. It runs only when you open it; nothing in it is involved
+during a show. Every button also works as a command-line flag, which is how the
+test script exercises it.
 
 ### Why the window is where it is
 

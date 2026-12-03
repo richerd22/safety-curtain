@@ -13,6 +13,8 @@
 //
 // If the helper can't be started, or dies while Resolume is running, the plugin
 // falls back to putting the covers up inside Resolume itself (no crash hold).
+// The one exception: a helper that exits with status 77 is saying "switched off
+// in settings.txt", and then the plugin does nothing.
 //
 // Resolume only loads plugins that are a source or an effect, so this also
 // registers a source called "Black Desktop" (plain opaque black). It is never
@@ -100,13 +102,15 @@ static BOOL SpawnHelper(NSString *folder) {
                                           DISPATCH_PROC_EXIT, dispatch_get_main_queue());
     if (gHelperWatch) {
         dispatch_source_set_event_handler(gHelperWatch, ^{
-            int status;
-            (void)waitpid(pid, &status, WNOHANG);
+            int status = 0;
+            pid_t reaped = waitpid(pid, &status, WNOHANG);
             dispatch_source_cancel(gHelperWatch);
+            // 77 = the helper found "enabled = no" in settings.txt: stay out of the way.
+            BOOL disabled = (reaped == pid && WIFEXITED(status) && WEXITSTATUS(status) == 77);
             if (gChannel >= 0) {            // not a goodbye of ours
                 close(gChannel);
                 gChannel = -1;
-                SCStartCovers(folder);
+                if (!disabled) SCStartCovers(folder);
             }
         });
         dispatch_resume(gHelperWatch);
