@@ -2,9 +2,13 @@
 
 ## What it does
 
-While you're running a show, the desktop wallpaper on every display is covered
-with black (or an image you choose). Your real wallpaper setting is never
-changed; the cover is just lifted when the show is over.
+Your wallpaper is yours. The holiday photo, the dog, the screenshot you forgot
+was there. None of it belongs on a 12-metre LED wall, and it always picks the
+worst possible moment to show up.
+
+While you're running a show, Safety Curtain covers the desktop wallpaper on
+every display with black (or an image you choose). Your real wallpaper setting
+is never changed; the cover is just lifted when the show is over.
 
 Only the wallpaper is covered. Desktop icons stay visible and clickable. The
 Dock and menu bar are not covered.
@@ -46,8 +50,9 @@ a restart (see [Settings](#settings) to turn it off).
 | Open **Curtain Down** | goes black, even with Resolume closed |
 | Nothing, for 60 minutes after Resolume closed | back to normal |
 
-The 60 minutes exist so that quitting and reopening Resolume during setup, or a
-crash mid-show, never flashes your wallpaper at the room.
+The 60 minutes are deliberate. Quitting and reopening Resolume during setup, or
+a crash mid-show, should never flash your wallpaper at the room. If the hour
+annoys you at home, that's what Curtain Up is for.
 
 ### Curtain Up and Curtain Down
 
@@ -93,10 +98,10 @@ file can't be read, you get plain black.
 
 | Situation | What the room sees |
 | --- | --- |
-| Normal night. Open Arena, play, quit, pack up. | Black the whole time, through teardown. Use Curtain Up when you're done. |
+| Normal night. Open Arena, play, quit, pack up. | Black the whole time, through teardown. Nobody ever learns what your wallpaper is. Use Curtain Up when you're done. |
 | You quit and reopen Arena mid-setup. | Black throughout. |
-| Arena crashes. | Black stays. macOS may show its own "quit unexpectedly" dialog on your main display; reopen Arena and carry on. |
-| The machine is on its knees — CPU and GPU pinned, 1 fps. | Black stays. The cover is a static window that is never redrawn, so it adds no load. Force-quit Arena if you need to; black stays. |
+| Arena crashes. | Black stays. You get to panic in private. macOS may show its own "quit unexpectedly" dialog on your main display; reopen Arena and carry on. |
+| The machine is on its knees: CPU and GPU pinned, 1 fps. | You have bigger problems, and this isn't one of them. Black stays. The cover is a static window that is never redrawn, so it adds no load. Force-quit Arena if you need to; black stays. |
 | The Mac restarts or loses power. | The macOS startup and login screens are Apple's and can't be covered. Once you log in, the desktop goes black again within a moment. |
 
 For the last row, two things outside this plugin close the gap:
@@ -136,7 +141,7 @@ Check the folder is directly inside `Extra Effects`, then restart Resolume
 blocks it silently — see "Downloaded build won't load" below.
 
 **The desktop is still black and I want it back.**
-Open **Curtain Up**. If the app is missing, restart Resolume and quit it with
+It's doing its job a little too well. Open **Curtain Up**. If the app is missing, restart Resolume and quit it with
 `stay-minutes-after-quit = 0`, or quit the `SafetyCurtainHelper` process in
 Activity Monitor.
 
