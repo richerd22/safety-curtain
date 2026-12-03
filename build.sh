@@ -1,44 +1,76 @@
 #!/bin/bash
-# Builds SafetyCurtain.bundle (universal). Needs only the Xcode command line tools.
-#   ./build.sh            build into ./build
-#   ./build.sh install    also copy into Arena's Extra Effects (quit Arena first)
-#   ./build.sh install avenue
+# Builds the "Safety Curtain" folder (universal arm64 + x86_64). Needs only the Xcode command line tools.
+#   ./build.sh                  build into ./build/Safety Curtain
+#   ./build.sh install          also copy into Arena's Extra Effects (quit Resolume first)
+#   ./build.sh install avenue   same, for Avenue
+# Set SIGN_ID="Developer ID Application: Name (TEAMID)" to sign for distribution
+# (default is an ad-hoc signature, which only works on the Mac that built it).
 set -euo pipefail
 cd "$(dirname "$0")"
 
-B=build/SafetyCurtain.bundle
-rm -rf build && mkdir -p "$B/Contents/MacOS"
+VERSION=1.3
+OUT="build/Safety Curtain"
+B="$OUT/SafetyCurtain.bundle"
+rm -rf build
+mkdir -p "$B/Contents/MacOS" "$B/Contents/Helpers"
 
-clang -bundle -fobjc-arc -O2 -arch arm64 -arch x86_64 -mmacosx-version-min=11.0 \
-  -Wno-deprecated-declarations -fvisibility=hidden \
-  -framework Cocoa -framework QuartzCore -framework OpenGL \
-  -o "$B/Contents/MacOS/SafetyCurtain" SafetyCurtain.m
+CFLAGS=(-fobjc-arc -O2 -arch arm64 -arch x86_64 -mmacosx-version-min=11.0
+        -Wall -Wno-deprecated-declarations -Wno-unused-function -fvisibility=hidden)
 
-cat > "$B/Contents/Info.plist" <<'EOF'
+clang -bundle "${CFLAGS[@]}" -framework Cocoa -framework QuartzCore -framework OpenGL \
+  -o "$B/Contents/MacOS/SafetyCurtain" src/Plugin.m
+clang "${CFLAGS[@]}" -framework Cocoa -framework QuartzCore \
+  -o "$B/Contents/Helpers/SafetyCurtainHelper" src/Helper.m
+
+plist() {  # plist <file> <executable> <identifier> <package type> [extra xml]
+  cat > "$1" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<key>CFBundleExecutable</key><string>SafetyCurtain</string>
-	<key>CFBundleIdentifier</key><string>fyi.cold.ffgl.SafetyCurtain</string>
-	<key>CFBundleName</key><string>SafetyCurtain</string>
-	<key>CFBundlePackageType</key><string>BNDL</string>
-	<key>CFBundleShortVersionString</key><string>1.1</string>
-	<key>CFBundleVersion</key><string>2</string>
+	<key>CFBundleExecutable</key><string>$2</string>
+	<key>CFBundleIdentifier</key><string>$3</string>
+	<key>CFBundleName</key><string>$2</string>
+	<key>CFBundlePackageType</key><string>$4</string>
+	<key>CFBundleShortVersionString</key><string>$VERSION</string>
+	<key>CFBundleVersion</key><string>$VERSION</string>
 	<key>LSMinimumSystemVersion</key><string>11.0</string>
+	${5:-}
 </dict>
 </plist>
-EOF
+PLIST
+}
+plist "$B/Contents/Info.plist" SafetyCurtain fyi.cold.ffgl.SafetyCurtain BNDL
 
-codesign --force --sign - "$B"
-echo "Built $B"
+# Curtain Up / Curtain Down: the helper binary under another name (it picks its job from the name).
+for NAME in "Curtain Up" "Curtain Down"; do
+  A="$OUT/$NAME.app"
+  mkdir -p "$A/Contents/MacOS"
+  cp "$B/Contents/Helpers/SafetyCurtainHelper" "$A/Contents/MacOS/$NAME"
+  plist "$A/Contents/Info.plist" "$NAME" "fyi.cold.safetycurtain.$(echo "$NAME" | tr -d ' ' | tr A-Z a-z)" APPL \
+        "<key>LSUIElement</key><true/>"
+done
+
+cp settings.txt "$OUT/settings.txt"
+
+sign() { # sign <path> [identifier]
+  local id=(); [ -n "${2:-}" ] && id=(--identifier "$2")
+  if [ -n "${SIGN_ID:-}" ]; then codesign --force --options runtime --timestamp --sign "$SIGN_ID" ${id[@]+"${id[@]}"} "$1"
+  else codesign --force --sign - ${id[@]+"${id[@]}"} "$1" 2>/dev/null; fi
+}
+sign "$B/Contents/Helpers/SafetyCurtainHelper" fyi.cold.safetycurtain.helper
+sign "$B"
+sign "$OUT/Curtain Up.app"
+sign "$OUT/Curtain Down.app"
+echo "Built $OUT"
 
 if [ "${1:-}" = "install" ]; then
   APP="Resolume Arena"; [ "${2:-}" = "avenue" ] && APP="Resolume Avenue"
   if pgrep -xq Arena || pgrep -xq Avenue; then echo "Quit Resolume first."; exit 1; fi
   DEST="$HOME/Documents/$APP/Extra Effects/Safety Curtain"
   mkdir -p "$DEST"
-  rm -rf "$DEST/SafetyCurtain.bundle"
-  cp -R "$B" "$DEST/"
+  KEEP=""; [ -f "$DEST/settings.txt" ] && { KEEP="build/settings.keep"; cp "$DEST/settings.txt" "$KEEP"; }
+  ditto "$OUT" "$DEST"                       # overwrites program files, leaves your image alone
+  [ -n "$KEEP" ] && cp "$KEEP" "$DEST/settings.txt"   # and keeps your settings
   echo "Installed to $DEST"
 fi

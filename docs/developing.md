@@ -1,0 +1,161 @@
+# Developing Safety Curtain
+
+Read [How it works](how-it-works.md) first; it explains the design this guide
+assumes.
+
+## What you need
+
+- A Mac with the Xcode command line tools (`xcode-select --install`). Full Xcode
+  is not needed.
+- Resolume Arena or Avenue 7 to test against.
+
+## Layout
+
+| Path | What it is |
+| --- | --- |
+| `src/Plugin.m` | the FFGL plugin: starts the helper, minimal `plugMain` |
+| `src/Helper.m` | the helper process, Curtain Up and Curtain Down |
+| `src/Covers.h` | the cover windows, shared by both |
+| `settings.txt` | default settings shipped to users |
+| `build.sh` | builds everything into `build/Safety Curtain/` |
+| `tools/test.sh` | end-to-end test against a real Arena |
+| `tools/list-covers.swift` | lists cover windows currently on screen |
+| `tools/release.sh` | sign, notarize and zip a release |
+| `docs/` | the guides |
+
+It is plain Objective-C with no dependencies and no Xcode project, on purpose:
+anyone can read all of it in one sitting and build it with one command.
+
+## Build and install
+
+```bash
+./build.sh install
+```
+
+`./build.sh` alone builds without installing. `./build.sh install avenue`
+targets Avenue. Installing keeps the user's `settings.txt` and image.
+
+Resolume only loads plugins at launch, so restart it after every install.
+
+## Test
+
+```bash
+tools/test.sh
+```
+
+This launches, quits and kills Arena about ten times (around six minutes) and
+checks nine scenarios: clean quit, crash, relaunch takeover, helper killed,
+hold expiry, stay-after-quit, Curtain Up/Down, the login item through
+`launchd`, and removing the login item. Quit Arena first. It restores your
+settings afterwards.
+
+Always run it before a release. Then do the checks it can't:
+
+- Look at the screen. The script counts windows; it can't see them.
+- A second display: plug it in and out with Resolume open.
+- A real restart while the curtain is down.
+- A real composition with fullscreen output and third-party plugins loaded.
+
+## Debugging
+
+Resolume's log shows whether the plugin loaded:
+
+```bash
+grep -A1 "SafetyCurtain" ~/Library/Logs/Resolume\ Arena/Resolume\ Arena\ log.txt
+```
+
+See what is running and what the curtain state is:
+
+```bash
+pgrep -lx SafetyCurtainHelper; cat ~/Library/Application\ Support/Safety\ Curtain/state
+```
+
+List the cover windows:
+
+```bash
+swift tools/list-covers.swift
+```
+
+A crash inside Resolume leaves a report in `~/Library/Logs/DiagnosticReports`.
+If the crashed thread's top frame has no image name, suspect code running from
+an unloaded plugin (see "pins itself" in How it works).
+
+The helper can be run by hand: `--down`, `--up` and `--login` work from a
+terminal on the copy in Application Support.
+
+## Rules for changes
+
+These are what keep it safe at a show. Please hold new code to them.
+
+1. **Nothing per frame.** No timers, polling, threads or redraws while Resolume
+   runs. Work happens on an event (launch, quit, display change) and stops.
+2. **As little as possible inside Resolume.** New behaviour goes in the helper.
+   `Plugin.m` should only start the helper and say goodbye.
+3. **Never let an exception or signal reach Resolume.** Wrap entry points in
+   `@try`, keep the socket `SO_NOSIGPIPE`, keep the image pinned.
+4. **Never change system state the user owns.** No wallpaper changes, no display
+   settings, no Resolume preferences.
+5. **Fail towards "curtain down, Resolume untouched".** If something can't be
+   done, do less, silently.
+6. **Run `tools/test.sh`** and add a scenario for anything new.
+
+## Common changes
+
+**Add a setting.** Add a line with a comment to `settings.txt`, read it with
+`SettingMinutes` or `SettingBool` in `Helper.m`, document it in the user guide,
+and cover it in `tools/test.sh` (the `settings` function there writes the file).
+
+**Change how the cover looks.** `SCMakeCover` in `Covers.h`. Keep it a static
+window: a background colour or one layer, nothing animated.
+
+**Cover desktop icons too.** Raise the window level in `SCMakeCover` to
+`kCGDesktopIconWindowLevel + 1`. Make it a setting; people drag files from the
+desktop into Resolume.
+
+**Support another host.** The plugin only acts when the host's bundle
+identifier starts with `com.resolume.` (`SafetyCurtainLoad` in `Plugin.m`).
+
+## Release
+
+Users who download a build need it signed with a Developer ID and notarized by
+Apple; otherwise macOS silently refuses to load it.
+
+One-time setup, on the Mac that makes releases:
+
+1. Create a **Developer ID Application** certificate at
+   developer.apple.com → Certificates, and install it in the login keychain.
+2. Store notarization credentials in the keychain (it asks for an
+   app-specific password from appleid.apple.com):
+
+```bash
+xcrun notarytool store-credentials safety-curtain --apple-id YOUR_APPLE_ID --team-id YOUR_TEAM_ID
+```
+
+Then, for each release:
+
+```bash
+SIGN_ID="Developer ID Application: Your Name (TEAMID)" NOTARY_PROFILE=safety-curtain tools/release.sh
+```
+
+It builds, signs, notarizes, staples and leaves `build/SafetyCurtain-<version>.zip`.
+Bump `VERSION` in `build.sh` first. `tools/release.sh` has not yet been run
+end to end — expect to fix small things the first time.
+
+Before publishing, install the zip on a second Mac (or a second user account)
+the way a user would, and run through the user guide.
+
+## Porting to Windows
+
+Nothing here is shared with a Windows build except the design. A port would:
+
+- Build an FFGL `.dll` with the same hand-written `plugMain`.
+- Pin the DLL (`GetModuleHandleEx` with `GET_MODULE_HANDLE_EX_FLAG_PIN`) before
+  doing anything, for the same reason as on macOS.
+- Start a helper `.exe` with `CreateProcess` and watch Resolume with a process
+  handle instead of a socket.
+- Put a window behind the desktop icons. The usual technique is to parent a
+  window to the `WorkerW` window that Explorer creates behind the icons.
+- Use a `Run` registry key or a Startup shortcut for restart survival.
+
+On Windows the desktop is drawn by Explorer, so test what happens when Explorer
+restarts.

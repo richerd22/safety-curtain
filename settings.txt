@@ -1,0 +1,13 @@
+# Safety Curtain settings. Read each time Resolume starts.
+# Lines starting with # are ignored. Delete a line to get its default back.
+
+# How long the desktop stays black after you QUIT Resolume normally, in minutes.
+# 0 = wallpaper comes back the moment you quit.
+stay-minutes-after-quit = 60
+
+# How long the desktop stays black after Resolume CRASHES or is force-quit, in minutes.
+stay-minutes-after-crash = 60
+
+# Keep the curtain down through a restart or logout (yes / no).
+# "yes" adds a login item so the black desktop comes back right after you log in.
+survive-restart = yes
