@@ -4,6 +4,8 @@
 
 **Makes your desktop black while you're running a show in Resolume.** Free. macOS, Arena and Avenue 7.
 
+**[curtain.cold.fyi](https://curtain.cold.fyi)**
+
 You're mid-show. Arena hiccups, the output drops for a second, and suddenly the
 whole club is staring at the family Christmas photo you were talked into. Or
 your dog. Who is, to be clear, a very good dog. Just not the show they came for.
@@ -53,7 +55,8 @@ Needs only the Xcode command line tools.
 ./build.sh install
 ```
 
-The site at `site/` is a single static page, published with GitHub Pages.
+The site at `site/` is a single static page, published with GitHub Pages at
+[curtain.cold.fyi](https://curtain.cold.fyi). `tools/og.html` is the source of its share image.
 
 ## Status
 

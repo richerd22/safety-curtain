@@ -1,0 +1,53 @@
+<!doctype html>
+<!-- The share image. Render it at 1200x630:
+     "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless --hide-scrollbars \
+       --window-size=1200,630 --screenshot=site/og.png tools/og.html -->
+<meta charset="utf-8">
+<style>
+  html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; background: #2a1c3d; }
+  canvas.photo { position: absolute; left: 0; top: 205px; width: 1200px; height: 675px; image-rendering: pixelated; }
+  .seams { position: absolute; inset: 0; background:
+      repeating-linear-gradient(90deg, transparent 0 119px, rgba(0,0,0,.42) 119px 120px),
+      repeating-linear-gradient(0deg, transparent 0 157px, rgba(0,0,0,.42) 157px 158px); }
+  .curtain { position: absolute; inset: 0 0 150px 0; background: #000; }
+  .curtain::before { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, rgba(255,255,255,0) 0, rgba(255,255,255,.07) 60px, rgba(255,255,255,0) 120px); }
+  .curtain::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 60px; margin-top: -1px;
+      background: radial-gradient(ellipse 60px 60px at 50% 0, #000 0 99%, transparent 100%) 0 0 / 120px 60px repeat-x; }
+  h1 { position: absolute; left: 56px; right: 40px; bottom: 44px; margin: 0; color: #f3efe6; text-transform: uppercase;
+      font: 900 132px/.86 "HelveticaNeue-CondensedBlack", "Arial Narrow Bold", Impact, sans-serif; }
+  h1 b { color: #ff3b24; font-weight: 900; }
+  p { position: absolute; left: 58px; top: 34px; margin: 0; color: #f3efe6; font: 500 19px/1 "SF Mono", Menlo, monospace; letter-spacing: .08em; text-transform: uppercase; }
+  p + p { left: auto; right: 58px; color: #8d8a83; }
+</style>
+<canvas class="photo" width="48" height="27"></canvas>
+<div class="seams"></div>
+<div class="curtain">
+  <p>Safety Curtain</p><p>Free Resolume plugin · Mac</p>
+  <h1>Your wallpaper is <b>not</b> part of the show.</h1>
+</div>
+<script>
+  // The wallpaper: somebody's photo, pixelated the way a privacy blur would do it.
+  (function () {
+    function rnd(n) { var x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); }
+    document.querySelectorAll('canvas.photo').forEach(function (c) {
+      var g = c.getContext('2d'), w = c.width, h = c.height, x, y;
+      var sky = g.createLinearGradient(0, 0, 0, h);
+      sky.addColorStop(0, '#3a4a63'); sky.addColorStop(.55, '#b9855c'); sky.addColorStop(1, '#5a4634');
+      g.fillStyle = sky; g.fillRect(0, 0, w, h);
+      g.fillStyle = '#2f3b2c'; g.fillRect(0, h * .62, w, h);                                  // grass
+      g.fillStyle = '#8a5a2b'; g.beginPath(); g.ellipse(w * .44, h * .5, w * .05, h * .2, .3, 0, 7); g.fill();
+      g.beginPath(); g.ellipse(w * .62, h * .5, w * .05, h * .2, -.3, 0, 7); g.fill();        // ears
+      g.fillStyle = '#d39a5c'; g.beginPath(); g.ellipse(w * .53, h * .62, w * .11, h * .3, 0, 0, 7); g.fill();
+      g.fillStyle = '#c98a4b'; g.fillRect(w * .4, h * .86, w * .27, h * .2);
+      g.fillStyle = '#f0dfc4'; g.beginPath(); g.ellipse(w * .53, h * .74, w * .055, h * .12, 0, 0, 7); g.fill();
+      g.fillStyle = '#1b1410'; g.fillRect(w * .47, h * .52, 2, 2); g.fillRect(w * .56, h * .52, 2, 2); g.fillRect(w * .515, h * .68, 2, 2);
+      g.fillStyle = '#c9242f'; g.beginPath(); g.moveTo(w * .43, h * .36); g.lineTo(w * .56, h * .08); g.lineTo(w * .64, h * .36); g.fill();
+      g.fillStyle = '#f4f1ea'; g.fillRect(w * .42, h * .34, w * .23, h * .07); g.fillRect(w * .545, h * .04, 2, 2);
+      for (y = 0; y < h; y++) for (x = 0; x < w; x++) {                                       // sensor noise
+        g.fillStyle = 'rgba(' + (rnd(x * 7 + y * 131) > .5 ? '255,255,255,' : '0,0,0,') + (rnd(x + y * 57) * .09) + ')';
+        g.fillRect(x, y, 1, 1);
+      }
+    });
+  })();
+
+</script>
