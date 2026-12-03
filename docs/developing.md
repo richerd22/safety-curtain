@@ -145,8 +145,11 @@ SIGN_ID="Developer ID Application: Your Name (TEAMID)" NOTARY_PROFILE=safety-cur
 ```
 
 It builds, signs, notarizes, staples and leaves `build/SafetyCurtain-<version>.zip`.
-Bump `VERSION` in `build.sh` first. `tools/release.sh` has not yet been run
-end to end — expect to fix small things the first time.
+Bump `VERSION` in `build.sh` first. macOS asks for your login password the
+first time `codesign` uses the certificate; choose Always Allow.
+
+Note that `spctl` reports the plugin bundle as "rejected (not an app)". That is
+expected for a plugin; `xcrun stapler validate` is the check that matters.
 
 Before publishing, install the zip on a second Mac (or a second user account)
 the way a user would, and run through the user guide.
