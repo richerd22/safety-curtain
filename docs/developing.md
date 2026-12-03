@@ -124,12 +124,19 @@ One-time setup, on the Mac that makes releases:
 
 1. Create a **Developer ID Application** certificate at
    developer.apple.com → Certificates, and install it in the login keychain.
-2. Store notarization credentials in the keychain (it asks for an
-   app-specific password from appleid.apple.com):
+   Without Xcode you also need Apple's intermediate, `DeveloperIDG2CA.cer`,
+   from apple.com/certificateauthority; until it is installed the certificate
+   shows as "not trusted". Check with `security find-identity -v -p codesigning`.
+2. Store notarization credentials in the keychain, using an App Store Connect
+   API key (Users and Access → Integrations; the Issuer ID is shown on that page):
 
 ```bash
-xcrun notarytool store-credentials safety-curtain --apple-id YOUR_APPLE_ID --team-id YOUR_TEAM_ID
+xcrun notarytool store-credentials safety-curtain --key ~/.appstoreconnect/AuthKey_KEYID.p8 --key-id KEYID --issuer ISSUER_ID
 ```
+
+The `.p8` key and the certificate's private key are secrets. They stay on the
+release Mac and never go in the repository or the release zip; a signed build
+contains only the public certificate and the signature.
 
 Then, for each release:
 
